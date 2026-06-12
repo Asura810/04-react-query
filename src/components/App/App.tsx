@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Toaster } from "react-hot-toast";
+import { useState, useEffect, useMemo } from "react";
+import { Toaster, toast } from "react-hot-toast";
 
 import SearchBar from "../SearchBar/SearchBar";
 import MovieGrid from "../MovieGrid/MovieGrid";
@@ -10,7 +10,7 @@ import MovieModal from "../MovieModal/MovieModal";
 import { fetchMovies } from "../../services/movieService";
 import type { Movie } from "../../types/movie";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 
 import ReactPaginateModule from "react-paginate";
 import type { ReactPaginateProps } from "react-paginate";
@@ -35,10 +35,17 @@ export default function App() {
     queryKey: ["movies", query, page],
     queryFn: () => fetchMovies(query, page),
     enabled: query.trim() !== "",
+    placeholderData: keepPreviousData,
   });
 
-  const movies = data?.results ?? [];
-  const totalPages = data?.total_pages ?? 0;
+  const movies = useMemo(() => data?.results ?? [], [data?.results]);
+  const totalPages = useMemo(() => data?.total_pages ?? 0, [data?.total_pages]);
+
+  useEffect(() => {
+    if (query && !isLoading && !isError && movies.length === 0) {
+      toast.error("No movies found for your request.");
+    }
+  }, [query, movies, isLoading, isError]);
 
   const handleSearch = (newQuery: string) => {
     setQuery(newQuery);
